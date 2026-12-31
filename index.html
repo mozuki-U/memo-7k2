@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>マイカメラ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#000;color:#fff;font-family:sans-serif;height:100dvh;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+button,select{font:inherit;color:#fff;background:#333;border:0;border-radius:20px;padding:11px 16px}
+#stage{position:relative;flex:1;min-height:0;touch-action:manipulation}
+#v{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#v.front{transform:scaleX(-1)}
+#cv{position:fixed;width:1px;height:1px;opacity:.01;pointer-events:none}
+.zone{position:absolute;left:0;right:0;height:33.33%;background:none;border-radius:0;border-bottom:1px solid #fff3;text-align:right}
+.zone span{background:#0008;border-radius:14px;padding:6px 10px}
+.zone.on span{background:#fc0;color:#000}
+#time{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;font-size:13px;pointer-events:none}
+#time.on{font-size:18px;background:#e11;padding:6px 12px;border-radius:8px}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;pointer-events:none}
+#msg{position:fixed;top:100px;left:20px;right:20px;text-align:center;background:#000c;padding:12px;border-radius:12px;pointer-events:none;z-index:9}
+#bottom{padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+#tools{display:flex;justify-content:space-between;margin-bottom:10px}
+#shot{width:100%;height:110px;border-radius:32px;border:4px solid #fff;background:#e11;font-size:24px;font-weight:bold}
+#shot.photo{background:#fff;color:#000}
+#shot.rec{background:#700}
+.panel{position:fixed;inset:0;background:#111;padding:calc(20px + env(safe-area-inset-top)) 20px 40px;overflow:auto;z-index:5}
+.panel label,.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #333}
+.panel select{max-width:55%}
+.panel input{width:26px;height:26px}
+.item .name{flex:1;text-align:left}
+.panel .main{background:#07f}
+.media{width:100%;max-height:60dvh;object-fit:contain;margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.acts button{flex:1}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="stage">
+  <video id="v" autoplay muted playsinline></video>
+  <button class="zone" data-z="2" style="top:0"><span>2×</span></button>
+  <button class="zone" data-z="1" style="top:33.33%"><span>1×</span></button>
+  <button class="zone" data-z="0.5" style="top:66.66%"><span>0.5×</span></button>
+  <span id="time"></span>
+  <div id="count"></div>
+</div>
+<div id="bottom">
+  <div id="tools">
+    <button id="open" aria-label="フォルダ">📁</button>
+    <button id="mode"></button>
+    <button id="flip" aria-label="前後切り替え">🔄</button>
+    <button id="gear" aria-label="設定">⚙️</button>
+  </div>
+  <button id="shot"></button>
+</div>
+<div id="msg" hidden></div>
+
+<div id="settings" class="panel" hidden>
+  <h2>設定</h2>
+  <label>起動時のモード<select id="s_mode"><option value="video">動画</option><option value="photo">写真</option></select></label>
+  <label>起動時の倍率<select id="s_zoom"><option value="0.5">0.5倍</option><option value="1">1倍</option><option value="2">2倍</option></select></label>
+  <label>起動時の明るさ<select id="s_bright"><option value="0">標準（4K優先）</option><option value="0.25">少し明るめ（フルHD）</option><option value="0.5">明るめ（フルHD）</option></select></label>
+  <label>録画の上限<select id="s_limit"><option value="0">なし</option><option value="5">5分</option><option value="30">30分</option></select></label>
+  <label>タイマー<select id="s_timer"><option value="0">なし</option><option value="3">3秒</option><option value="10">10秒</option></select></label>
+  <label>開いたらすぐ録画<input type="checkbox" id="s_auto"></label>
+  <label>音声も録音<input type="checkbox" id="s_audio"></label>
+  <label>0.5倍で使うカメラ<select id="s_wide"></select></label>
+  <div class="acts"><button id="saveSet" class="main">保存して戻る</button></div>
+</div>
+<div id="lib" class="panel" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'mycam3', boot = Date.now();
+let cfg = {mode:'video', zoom:'1', bright:'0', limit:'0', timer:'0', auto:false, audio:true, wide:'', pin:''};
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
+function saveCfg() {
+  try { localStorage.setItem(KEY, JSON.stringify(cfg)); return true; }
+  catch(e) { alert('設定を保存できませんでした'); return false; }
+}
+let mode = cfg.mode, zoom = Number(cfg.zoom), bright = Number(cfg.bright), front = false;
+let stream, cams = [], usingWide = false, busy = false, info = '';
+let rec, secs = 0, tick, raf, lock, counting = null, msgTimer;
+let unlocked = false, viewUrl, queue = Promise.resolve();
+
+/* ---------- 保存 ---------- */
+const dbp = new Promise((res, rej) => {
+  const r = indexedDB.open('mycam', 1);
+  r.onupgradeneeded = () => {
+    const d = r.result;
+    d.createObjectStore('items', {keyPath:'id'});
+    d.createObjectStore('folders', {keyPath:'name'});
+    d.createObjectStore('chunks', {autoIncrement:true}).createIndex('item', 'item');
+  };
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+async function tx(store, how, fn) {
+  const d = await dbp;
+  return new Promise((res, rej) => {
+    const t = d.transaction(store, how), r = fn(t.objectStore(store));
+    t.oncomplete = () => res(r && r.result);
+    t.onerror = t.onabort = () => rej(t.error || new Error('保存エラー'));
+  });
+}
+const all = s => tx(s, 'readonly', o => o.getAll());
+const put = (s, x) => tx(s, 'readwrite', o => o.put(x));
+const addChunk = (item, blob) => tx('chunks', 'readwrite', o => o.add({item, blob}));
+const getChunks = id => tx('chunks', 'readonly', o => o.index('item').getAll(id));
+async function removeItem(id) {
+  await tx('chunks', 'readwrite', o => {
+    const r = o.index('item').getAllKeys(id);
+    r.onsuccess = () => r.result.forEach(k => o.delete(k));
+  });
+  await tx('items', 'readwrite', o => o.delete(id));
+}
+function newItem(kind, type) {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return {id:Date.now(), kind, type, secs:0, size:0, done:false,
+    folder:d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())};
+}
+async function recover() {
+  for (const it of await all('items')) {
+    if (it.done || it.id >= boot) continue;
+    const c = await getChunks(it.id);
+    if (!c.length) { await removeItem(it.id); continue; }
+    it.secs = c.length;
+    it.size = c.reduce((a, x) => a + x.blob.size, 0);
+    it.done = true;
+    await put('items', it);
+    say('中断した動画を復元しました');
+  }
+}
+
+/* ---------- 表示 ---------- */
+function say(t) {
+  $('msg').textContent = t; $('msg').hidden = false;
+  clearTimeout(msgTimer); msgTimer = setTimeout(() => $('msg').hidden = true, 3000);
+}
+const recording = () => !!rec && rec.state !== 'inactive';
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function draw() {
+  const r = recording();
+  $('v').className = front ? 'front' : '';
+  $('v').style.filter = bright ? 'brightness(' + (1 + bright) + ')' : '';
+  $('shot').className = r ? 'rec' : mode === 'photo' ? 'photo' : '';
+  $('shot').textContent = r ? '■ 停止' : mode === 'photo' ? '写真を撮る' : '● 録画';
+  $('mode').textContent = mode === 'video' ? '写真へ' : '動画へ';
+  $('tools').style.visibility = r ? 'hidden' : '';
+  $('time').className = r ? 'on' : '';
+  $('time').textContent = r ? '● ' + mmss(secs) : info;
+  document.querySelectorAll('.zone').forEach(b => {
+    b.hidden = front;
+    b.classList.toggle('on', Number(b.dataset.z) === zoom);
+  });
+}
+
+/* ---------- カメラ ---------- */
+function wideCam() {
+  if (cfg.wide) return cams.find(c => c.label === cfg.wide);
+  return cams.find(c => /ultra.?wide|超広角/i.test(c.label));
+}
+function closeCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+}
+async function getStream(video) {
+  const k4 = bright === 0;
+  video = {...video, width:{ideal:k4 ? 3840 : 1920}, height:{ideal:k4 ? 2160 : 1080}, frameRate:{ideal:60}};
+  try { return await navigator.mediaDevices.getUserMedia({video, audio:cfg.audio}); }
+  catch(e) {
+    if (!cfg.audio) throw e;
+    const s = await navigator.mediaDevices.getUserMedia({video, audio:false});
+    say('マイクを使えないため、音声なしで撮影します');
+    return s;
+  }
+}
+async function openCam() {
+  if (busy) return;
+  busy = true;
+  try {
+    if (!navigator.mediaDevices) throw new Error('HTTPSのURLで開いてください');
+    closeCam();
+    let wide = !front && zoom === 0.5 ? wideCam() : null;
+    stream = await getStream(wide ? {deviceId:{exact:wide.deviceId}} : {facingMode:{ideal:front ? 'user' : 'environment'}});
+    cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    if (!front && zoom === 0.5 && !wide && (wide = wideCam())) {
+      closeCam();
+      stream = await getStream({deviceId:{exact:wide.deviceId}});
+    }
+    usingWide = !!wide;
+    $('v').srcObject = stream;
+    await $('v').play().catch(() => {});
+    if (!front && !usingWide) await applyZoom();
+    const s = stream.getVideoTracks()[0].getSettings();
+    info = s.width + '×' + s.height + (s.frameRate ? ' ' + Math.round(s.frameRate) + 'fps' : '');
+  } catch(e) {
+    closeCam();
+    say('カメラを開けません: ' + (e.name === 'NotAllowedError' ? 'カメラの使用を許可してください' : e.message));
+  } finally {
+    busy = false;
+    if (document.hidden) closeCam();
+    draw();
+  }
+}
+async function applyZoom() {
+  const t = stream.getVideoTracks()[0];
+  const z = (t.getCapabilities ? t.getCapabilities() : {}).zoom;
+  if (!z) {
+    if (zoom !== 1) { say('このカメラは' + zoom + '倍に対応していません'); zoom = 1; }
+    return;
+  }
+  const n = Math.min(z.max, Math.max(z.min, zoom));
+  try {
+    await t.applyConstraints({advanced:[{zoom:n}]});
+    if (n !== zoom) say('この機種では' + n.toFixed(1) + '倍になります');
+  } catch(e) { say('倍率を変更できませんでした'); }
+}
+async function setZoom(n) {
+  if (busy || counting || n === zoom) return;
+  if (usingWide || (n === 0.5 && wideCam())) {
+    if (recording()) { say('録画中は0.5倍との切り替えができません'); return; }
+    zoom = n; draw(); openCam(); return;
+  }
+  zoom = n; draw();
+  if (stream) { await applyZoom(); draw(); } else openCam();
+}
+function paint(c, w, h) {
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.drawImage($('v'), 0, 0, w, h);
+  if (bright) {
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = bright;
+    c.drawImage($('v'), 0, 0, w, h);
+  }
+}
+
+/* ---------- 撮影 ---------- */
+function shoot() {
+  if (recording()) { rec.stop(); return; }
+  if (counting) { clearInterval(counting); counting = null; $('count').textContent = ''; return; }
+  if (busy) return;
+  if (!stream) { openCam(); return; }
+  const go = () => mode === 'video' ? startRec() : photo();
+  let n = Number(cfg.timer);
+  if (!n) { go(); return; }
+  $('count').textContent = n;
+  counting = setInterval(() => {
+    n--;
+    $('count').textContent = n || '';
+    if (!n) { clearInterval(counting); counting = null; if (stream) go(); }
+  }, 1000);
+}
+function startRec() {
+  const v = $('v');
+  if (!window.MediaRecorder) { say('このブラウザは録画に対応していません'); return; }
+  if (!v.videoWidth) { say('カメラの準備中です'); return; }
+  try {
+    let src = stream, w = v.videoWidth, h = v.videoHeight;
+    if (bright) {
+      const k = Math.min(1, 1920 / Math.max(w, h)), cv = $('cv');
+      w = cv.width = Math.round(w * k / 2) * 2;
+      h = cv.height = Math.round(h * k / 2) * 2;
+      const c = cv.getContext('2d');
+      const loop = () => { paint(c, w, h); raf = requestAnimationFrame(loop); };
+      loop();
+      src = new MediaStream([...cv.captureStream(60).getVideoTracks(), ...stream.getAudioTracks()]);
+    }
+    const type = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+    const opt = {videoBitsPerSecond:Math.max(w, h) > 1920 ? 40000000 : 16000000};
+    if (type) opt.mimeType = type;
+    const r = rec = new MediaRecorder(src, opt);
+    const item = newItem('video', (r.mimeType || type || 'video/mp4').split(';')[0]);
+    let failed = false;
+    const began = Date.now();
+    secs = 0;
+    queue = queue.then(() => put('items', item)).catch(() => {
+      failed = true;
+      if (r.state !== 'inactive') r.stop();
+    });
+    r.ondataavailable = e => {
+      if (!e.data.size) return;
+      queue = queue.then(async () => {
+        if (failed) return;
+        await addChunk(item.id, e.data);
+        item.size += e.data.size;
+      }).catch(() => {
+        failed = true;
+        if (r.state !== 'inactive') r.stop();
+      });
+    };
+    r.onstop = () => {
+      clearInterval(tick); cancelAnimationFrame(raf);
+      if (lock) { lock.release().catch(() => {}); lock = null; }
+      item.secs = secs;
+      draw();
+      queue = queue.then(async () => {
+        if (!item.size) { await removeItem(item.id); say('録画を保存できませんでした'); return; }
+        item.done = true;
+        await put('items', item);
+        say(failed ? '容量不足などで停止しました。途中まで保存済みです' : '保存しました');
+      }).catch(() => say('保存に失敗しました'));
+    };
+    r.start(1000);
+    tick = setInterval(() => {
+      secs = Math.floor((Date.now() - began) / 1000);
+      draw();
+      if (Number(cfg.limit) && secs >= cfg.limit * 60 && r.state !== 'inactive') r.stop();
+    }, 500);
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => {
+      if (recording()) lock = l; else l.release();
+    }).catch(() => {});
+    draw();
+  } catch(e) { cancelAnimationFrame(raf); say('録画を開始できません: ' + e.message); }
+}
+function photo() {
+  const v = $('v'), c = document.createElement('canvas');
+  if (!v.videoWidth) { say('カメラの準備中です'); return; }
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  paint(c.getContext('2d'), c.width, c.height);
+  c.toBlob(async b => {
+    try {
+      const it = newItem('photo', 'image/jpeg');
+      it.size = b.size; it.done = true;
+      await addChunk(it.id, b);
+      await put('items', it);
+      say('保存しました');
+    } catch(e) { say('保存に失敗しました'); }
+  }, 'image/jpeg', 0.95);
+}
+
+/* ---------- きおくフォルダ ---------- */
+function el(tag, text, click, cls) {
+  const x = document.createElement(tag);
+  if (text) x.textContent = text;
+  if (click) x.onclick = click;
+  if (cls) x.className = cls;
+  return x;
+}
+function group(cls, ...kids) { const d = el('div', '', null, cls); d.append(...kids); return d; }
+const size = n => n > 1e9 ? (n / 1e9).toFixed(1) + 'GB' : (n / 1e6).toFixed(1) + 'MB';
+function page(...kids) {
+  if (viewUrl) { URL.revokeObjectURL(viewUrl); viewUrl = null; }
+  $('lib').replaceChildren(...kids);
+  $('lib').scrollTop = 0;
+}
+async function hash(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mycam:' + s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+async function checkPin() {
+  if (unlocked) return true;
+  const p = prompt('暗証番号');
+  if (p === null) return false;
+  if (await hash(p) !== cfg.pin) { alert('暗証番号が違います'); return false; }
+  return unlocked = true;
+}
+async function toggleLock(name, locked) {
+  if (locked) { if (!await checkPin()) return; }
+  else if (!cfg.pin) {
+    const p = prompt('暗証番号を決めてください（全フォルダ共通）。忘れると開けなくなります');
+    if (!p) return;
+    if (prompt('確認のためもう一度') !== p) { alert('一致しませんでした'); return; }
+    cfg.pin = await hash(p);
+    if (!saveCfg()) { cfg.pin = ''; return; }
+  }
+  await put('folders', {name, locked:!locked});
+  unlocked = false;
+  showFolders();
+}
+async function showFolders() {
+  await queue;
+  const items = await all('items');
+  const locks = new Set((await all('folders')).filter(f => f.locked).map(f => f.name));
+  const rows = [...new Set(items.map(i => i.folder))].sort().reverse().map(n => {
+    const L = locks.has(n), count = items.filter(i => i.folder === n).length;
+    return group('item',
+      el('button', (L ? '🔒 ' : '📁 ') + n + (L ? '' : '（' + count + '）'),
+        async () => { if (!L || await checkPin()) showItems(n); }, 'name'),
+      el('button', L ? '解除' : 'ロック', () => toggleLock(n, L)));
+  });
+  let use = '';
+  try {
+    const s = await navigator.storage.estimate();
+    use = '使用中 約' + size(s.usage) + ' / 上限の目安 ' + size(s.quota);
+  } catch(e) {}
+  page(el('button', '‹ カメラ', closeLib), el('h2', 'きおくフォルダ'),
+    ...(rows.length ? rows : [el('p', 'まだ何もありません')]), el('small', use));
+}
+async function showItems(name) {
+  const items = (await all('items')).filter(i => i.folder === name).sort((a, b) => b.id - a.id);
+  if (!items.length) { showFolders(); return; }
+  page(el('button', '‹ フォルダ', showFolders), el('h2', name), ...items.map(i => group('item',
+    el('button', (i.kind === 'video' ? '🎬 ' : '🖼 ') + new Date(i.id).toLocaleTimeString('ja-JP')
+      + (i.kind === 'video' ? '　' + mmss(i.secs) : '') + '　' + size(i.size), () => showItem(i), 'name'))));
+}
+async function showItem(i) {
+  const blob = new Blob((await getChunks(i.id)).map(c => c.blob), {type:i.type});
+  const ext = i.kind === 'photo' ? 'jpg' : i.type.includes('mp4') ? 'mp4' : 'webm';
+  const file = new File([blob], 'cam_' + i.id + '.' + ext, {type:i.type});
+  const url = URL.createObjectURL(blob);
+  const m = el(i.kind === 'photo' ? 'img' : 'video', '', null, 'media');
+  if (i.kind === 'video') { m.controls = true; m.playsInline = true; }
+  m.src = url;
+  const share = async () => {
+    try {
+      if (navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file]});
+      else { const a = el('a'); a.href = url; a.download = file.name; a.click(); }
+    } catch(e) { if (e.name !== 'AbortError') alert('共有できませんでした: ' + e.message); }
+  };
+  const move = async () => {
+    const n = (prompt('移動先のフォルダ名（新しい名前も可）', i.folder) || '').trim();
+    if (!n || n === i.folder) return;
+    const old = i.folder;
+    i.folder = n;
+    await put('items', i);
+    showItems(old);
+  };
+  const del = async () => {
+    if (!confirm('削除しますか？元に戻せません')) return;
+    await removeItem(i.id);
+    showItems(i.folder);
+  };
+  page(el('button', '‹ 戻る', () => showItems(i.folder)), m,
+    group('acts', el('button', '写真アプリなどへ保存', share, 'main')),
+    group('acts', el('button', 'フォルダ移動', move), el('button', '削除', del)));
+  viewUrl = url;
+}
+function closeLib() { page(); $('lib').hidden = true; unlocked = false; openCam(); }
+
+/* ---------- ボタン ---------- */
+$('shot').onclick = shoot;
+document.querySelectorAll('.zone').forEach(b => b.onclick = () => setZoom(Number(b.dataset.z)));
+$('mode').onclick = () => { if (!counting) { mode = mode === 'video' ? 'photo' : 'video'; draw(); } };
+$('flip').onclick = () => { if (!busy && !counting) { front = !front; openCam(); } };
+$('open').onclick = () => {
+  if (busy || counting) return;
+  closeCam();
+  $('lib').hidden = false;
+  showFolders().catch(() => { say('フォルダを開けません'); closeLib(); });
+};
+const SEL = ['mode', 'zoom', 'bright', 'limit', 'timer', 'wide'], CHK = ['auto', 'audio'];
+$('gear').onclick = () => {
+  if (busy || counting) return;
+  $('s_wide').replaceChildren(new Option('自動', ''), ...cams.map(c => new Option(c.label, c.label)));
+  SEL.forEach(k => $('s_' + k).value = cfg[k]);
+  CHK.forEach(k => $('s_' + k).checked = cfg[k]);
+  $('settings').hidden = false;
+};
+$('saveSet').onclick = () => {
+  SEL.forEach(k => cfg[k] = $('s_' + k).value);
+  CHK.forEach(k => cfg[k] = $('s_' + k).checked);
+  saveCfg();
+  mode = cfg.mode; zoom = Number(cfg.zoom); bright = Number(cfg.bright);
+  $('settings').hidden = true;
+  openCam();
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (counting) shoot();
+    if (recording()) rec.stop();
+    closeCam();
+    unlocked = false;
+    if (!$('lib').hidden) showFolders();
+  } else if ($('lib').hidden) openCam();
+});
+
+draw();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+recover().catch(() => say('保存場所を開けません。プライベートブラウズを解除してください'));
+openCam().then(() => { if (cfg.auto && mode === 'video' && stream) startRec(); });
+</script>
+</body>
+</html>
