@@ -555,3 +555,55 @@ small{color:#59636e}
   draw();
 })();
 </script>
+<style>
+#stage,#bottom{font-size:14px;line-height:1.5}
+#bottom{background:#fff;padding:0 0 env(safe-area-inset-bottom)}
+#pv{border:0;background:none;color:#0969da;font-size:14px;font-weight:400}
+body:not(.mini) #pv{color:#fff}
+body.mini .zone{left:0;right:0;height:33.33%;background:none;border:0;border-bottom:1px solid #d1d9e0;border-radius:0;text-align:left;padding:0 16px}
+body.mini .zone.on{background:none;border:0;border-bottom:1px solid #d1d9e0}
+body.mini .zone[data-z="0.5"]{border-bottom:0}
+.zone span,body.mini .zone span{font-size:14px;font-weight:400;padding:0}
+body:not(.mini) .zone span{padding:4px 8px}
+body.mini .zone.on span{color:#1f2328;font-weight:600}
+body:not(.mini) .zone.on span{background:#fffc;color:#1f2328}
+#time,body.mini #time{left:16px;font-size:12px}
+#time.on,body.mini #time.on{background:none;padding:0;border-radius:0;font-size:14px;font-weight:600}
+body.mini #time.on{color:#1f2328}
+#tools{gap:0;margin:0;border-bottom:1px solid #d1d9e0}
+#tools button{background:none;border:0;border-radius:0;font-size:14px;font-weight:400;padding:14px 2px}
+#shot,#shot.photo,#shot.rec{display:block;height:108px;background:#fff;color:#1f2328;border:0;border-radius:0;font-size:14px;font-weight:600}
+body.mini #shot{width:calc(100% - 94px);margin-left:94px}
+body.mini #v{position:fixed;left:14px;bottom:calc(10px + env(safe-area-inset-bottom));width:66px;height:88px;border-radius:6px}
+.panel{font-size:14px;line-height:1.5}
+.panel h2{font-size:20px;font-weight:600}
+.panel button{font-size:14px;padding:8px 12px;border-radius:6px}
+.panel select{font-size:16px;padding:6px 10px;border-radius:6px}
+.panel .main{background:#f6f8fa;color:#1f2328;border-color:#d1d9e0}
+.item .name{background:none;border:0;padding:8px 0;color:#0969da}
+</style>
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const before = draw;
+  draw = function() {
+    before();
+    const r = recording();
+    get('shot').textContent = r ? '停止' : mode === 'photo' ? '撮影' : '録画';
+    get('mode').textContent = mode === 'video' ? '写真' : '動画';
+    if (r) get('time').textContent = '録画中 ' + mmss(secs);
+  };
+  get('open').textContent = 'フォルダ';
+  get('flip').textContent = '前後切替';
+  get('gear').textContent = '設定';
+  const pv = get('pv');
+  if (pv) {
+    const label = () => {
+      pv.textContent = document.body.classList.contains('mini') ? '拡大' : '縮小';
+    };
+    pv.addEventListener('click', label);
+    label();
+  }
+  draw();
+})();
+</script>
