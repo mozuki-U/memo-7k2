@@ -475,3 +475,83 @@ openCam().then(() => { if (cfg.auto && mode === 'video' && stream) startRec(); }
 </script>
 </body>
 </html>
+<style>
+#pv{position:absolute;z-index:4;right:14px;top:calc(12px + env(safe-area-inset-top))}
+body.mini #v{inset:auto auto 12px 12px;width:90px;height:120px;object-fit:cover;border:2px solid #fff;border-radius:12px;z-index:2;pointer-events:none}
+body.mini .zone{background:#1a1a1a}
+body.mini .zone span{font-size:32px;padding:12px 20px}
+body.mini #time{z-index:3}
+body.mini #time.on{font-size:40px}
+#tools{gap:8px}
+#tools button{flex:1;font-size:22px;padding:16px 4px;white-space:nowrap}
+.panel{font-size:20px}
+.panel button,.panel select{padding:16px 18px}
+</style>
+<script>
+(() => {
+  const b = document.createElement('button');
+  b.id = 'pv';
+  let mini = true;
+  try { mini = localStorage.getItem('mycam_mini') !== '0'; } catch(e) {}
+  const show = () => {
+    document.body.classList.toggle('mini', mini);
+    b.textContent = mini ? '映像を大きく' : '映像を小さく';
+  };
+  b.onclick = () => {
+    mini = !mini;
+    try { localStorage.setItem('mycam_mini', mini ? '1' : '0'); } catch(e) {}
+    show();
+  };
+  document.getElementById('stage').append(b);
+  show();
+})();
+</script>
+<style>
+body{background:#fff;color:#1f2328;font-family:-apple-system,sans-serif}
+button,select,.panel button,.panel select{background:#f6f8fa;color:#1f2328;border:1px solid #d1d9e0;border-radius:8px}
+#stage{margin-top:env(safe-area-inset-top)}
+#time{top:16px}
+#pv{top:10px;font-size:15px;padding:9px 14px}
+body:not(.mini) #stage{background:#000;color:#fff}
+body:not(.mini) .zone{background:none;border:0;border-bottom:1px solid #fff3;border-radius:0;color:#fff}
+body.mini .zone{left:14px;right:14px;height:calc(33.33% - 8px);background:#fff;border:1px solid #d1d9e0;border-radius:12px}
+body.mini .zone span{background:none;color:#59636e;font-weight:600}
+body.mini .zone.on{background:#ddf4ff;border:2px solid #0969da}
+body.mini .zone.on span{background:none;color:#0969da}
+body.mini #v{left:26px;bottom:20px;border:1px solid #d1d9e0;border-radius:8px}
+body.mini #time{left:28px;color:#59636e}
+#time.on,body.mini #time.on{background:#cf222e;color:#fff;border-radius:8px}
+#msg{background:#1f2328;color:#fff;border-radius:8px}
+#bottom{background:#f6f8fa;border-top:1px solid #d1d9e0}
+#tools button{background:#fff;font-size:16px;font-weight:500;padding:16px 2px}
+#shot{border:1px solid #0002;border-radius:12px;background:#cf222e;color:#fff;font-size:28px}
+#shot.photo{background:#1f883d;color:#fff}
+#shot.rec{background:#82071e}
+.panel{background:#fff}
+.panel label,.item{border-bottom:1px solid #d1d9e0}
+.panel .main{background:#1f883d;color:#fff;border-color:#1f883d}
+small{color:#59636e}
+</style>
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const baseDraw = draw;
+  draw = function() {
+    baseDraw();
+    get('shot').textContent = recording() ? '■ Stop' : mode === 'photo' ? 'Take photo' : '● Record';
+    get('mode').textContent = mode === 'video' ? 'Photo' : 'Video';
+  };
+  get('open').textContent = 'Folders';
+  get('flip').textContent = 'Flip';
+  get('gear').textContent = 'Settings';
+  const pv = get('pv');
+  if (pv) {
+    const label = () => {
+      pv.textContent = document.body.classList.contains('mini') ? 'Expand' : 'Minimize';
+    };
+    pv.addEventListener('click', label);
+    label();
+  }
+  draw();
+})();
+</script>
