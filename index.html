@@ -4,68 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>マイカメラ</title>
+<meta name="apple-mobile-web-app-title" content="Seekam">
+<title>Seekam</title>
 <style>
+:root{--text:#1f2328;--sub:#59636e;--line:#d1d9e0;--soft:#f6f8fa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#fff;color:#202124;font:14px/1.5 -apple-system,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
-button,select{font:inherit;color:inherit;background:#f1f3f4;border:0;border-radius:20px;padding:10px 16px}
-a,.link{color:#1a0dab;text-decoration:none}
-small{color:#5f6368}
-#top{display:flex;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 12px 0;border-bottom:1px solid #dadce0}
-#top button{background:none;border-radius:0;border-bottom:3px solid transparent;color:#5f6368}
-#top button.on{color:#1a73e8;border-color:#1a73e8;font-weight:600}
-#time{margin-left:auto;font-size:12px;color:#5f6368}
-#time.on{font-size:14px;font-weight:600;color:#d93025}
+body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#fff;color:var(--text);font:14px/1.5 -apple-system,sans-serif;user-select:none;-webkit-user-select:none}
+button,select,input{font:inherit;color:inherit}
+button,select{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+a{color:inherit}
+small{color:var(--sub)}
+#top{display:flex;align-items:center;padding:env(safe-area-inset-top) 12px 0 8px;background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
+#top button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 10px;color:var(--sub)}
+#top button.on{color:var(--text);border-color:var(--text);font-weight:600}
+#top #cut{margin-left:8px;padding:4px 8px;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--text)}
+#time{margin-left:auto;font-size:12px;color:var(--sub)}
+#time.on{font-size:14px;font-weight:600;color:var(--text)}
 #stage{position:relative;flex:1;min-height:0}
 #cam,#find{position:absolute;inset:0;z-index:1}
 #cam{display:flex;flex-direction:column;touch-action:manipulation}
-.zone{flex:1;background:none;border-radius:0;border-bottom:1px solid #dadce0;text-align:left;color:#5f6368}
-.zone.on{color:#1a73e8;font-weight:600}
-#pv{position:absolute;top:8px;right:10px;color:#1a73e8}
+.zone{flex:1;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 16px;text-align:left;color:var(--sub)}
+.zone:nth-child(3){border-bottom:0}
+.zone.on{color:var(--text);font-weight:600}
+#pv{position:absolute;top:10px;right:12px;background:#fff}
 .big .zone{color:#fff;border-color:#fff3}
-.big .zone span{background:#0008;border-radius:14px;padding:4px 10px}
-.big .zone.on span{background:#fff;color:#1a73e8}
-#count{position:fixed;inset:0;z-index:7;display:grid;place-items:center;font-size:110px;color:#1a73e8;pointer-events:none}
+.big .zone span{background:#0008;border-radius:6px;padding:4px 8px}
+.big .zone.on span{background:#fff;color:var(--text)}
+#count{position:fixed;inset:0;z-index:7;display:grid;place-items:center;font-size:110px;font-weight:600;pointer-events:none}
 #find{background:#fff;overflow:auto;padding:16px;user-select:text;-webkit-user-select:text}
-#find h1{margin:16vh 0 20px;text-align:center;font-size:36px;font-weight:500;color:#1a73e8}
+#find h1{margin:14vh 0 16px;text-align:center;font-size:28px;font-weight:600}
 #find.done h1{display:none}
-#form{display:flex;border:1px solid #dadce0;border-radius:26px;box-shadow:0 1px 5px #0002;overflow:hidden}
-#q{flex:1;min-width:0;border:0;outline:0;background:none;padding:13px 18px;font-size:16px;user-select:text;-webkit-user-select:text}
-#form button{background:none;color:#1a73e8}
-#res{padding-bottom:45vh}
-.hit{margin-top:20px}
-.hit .link{display:block;padding:0;background:none;font-size:18px;text-align:left}
-.text{white-space:pre-wrap;font-size:16px;line-height:1.8}
-#pip{position:fixed;z-index:4;overflow:hidden;background:#000;border-radius:12px;box-shadow:0 2px 12px #0006;touch-action:none;transition:left .22s,top .22s}
+#form{display:flex;gap:8px}
+#q{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;outline:0;background:#fff;padding:9px 12px;font-size:16px;-webkit-appearance:none;user-select:text;-webkit-user-select:text}
+#q:focus{border-color:var(--text)}
+#res{padding-bottom:45vh;overflow-wrap:anywhere}
+.hit{padding:14px 0;border-bottom:1px solid var(--line)}
+.hit small{display:block}
+.hit .link{display:block;padding:0;background:none;border:0;font-size:16px;font-weight:600;text-align:left}
+.text{white-space:pre-wrap;font-size:16px;line-height:1.8;margin-bottom:20px}
+#pip{position:fixed;z-index:4;overflow:hidden;background:#000;border-radius:6px;box-shadow:0 1px 8px #0004;touch-action:none;transition:left .22s,top .22s}
 #pip.drag{transition:none}
 #v{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 #v.front{transform:scaleX(-1)}
-#stash{position:absolute;top:4px;right:4px;width:36px;height:36px;padding:0;background:#0008;color:#fff;font-size:20px}
+#stash{position:absolute;top:4px;right:4px;width:36px;height:36px;padding:0;border:0;background:#0008;color:#fff;font-size:20px}
 #grip{position:absolute;right:0;bottom:0;width:40px;height:40px;background:linear-gradient(135deg,transparent 65%,#fffc 65%)}
 .big #pip{z-index:0;border-radius:0;box-shadow:none;transition:none;pointer-events:none}
 .big #v{object-fit:contain}
-.big #stash,.big #grip{display:none}
-#peek{position:fixed;z-index:5;width:34px;height:60px;padding:0;background:#1a73e8;color:#fff;font-size:24px}
-#peek.l{left:0;border-radius:0 14px 14px 0}
-#peek.r{right:0;border-radius:14px 0 0 14px}
+.big #stash,.big #grip,.off #pip,.off #peek,.off #pv{display:none}
+#peek{position:fixed;z-index:5;width:34px;height:60px;padding:0;background:#fff;box-shadow:0 1px 6px #0003;font-size:22px}
+#peek.l{left:0;border-left:0;border-radius:0 6px 6px 0}
+#peek.r{right:0;border-right:0;border-radius:6px 0 0 6px}
 #cv{position:fixed;width:1px;height:1px;opacity:.01;pointer-events:none}
-#msg{position:fixed;top:100px;left:20px;right:20px;z-index:20;padding:12px;text-align:center;background:#202124;color:#fff;border-radius:8px;pointer-events:none}
-#bottom{padding:8px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #dadce0}
-#tools{display:flex;gap:6px;margin-bottom:8px}
-#tools button{flex:1;padding:12px 2px;white-space:nowrap}
+#msg{position:fixed;top:100px;left:20px;right:20px;z-index:20;padding:12px;text-align:center;background:var(--text);color:#fff;border-radius:6px;pointer-events:none}
+#bottom{padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--line)}
+#tools{display:flex;border-bottom:1px solid var(--line)}
+#tools button{flex:1;background:none;border:0;padding:14px 2px;white-space:nowrap}
 .search #tools{display:none}
-#shot{width:100%;height:76px;border-radius:38px;background:#d93025;color:#fff;font-size:18px;font-weight:600}
-#shot.photo{background:#1a73e8}
-#shot.rec{background:#202124}
-.search #shot{height:54px}
+#shot{display:block;width:calc(100% - 32px);height:72px;margin:12px 16px;font-size:16px;font-weight:600}
+#shot:active{background:#e6eaef}
+.search #shot{height:48px}
 .panel{position:fixed;inset:0;z-index:10;background:#fff;padding:calc(20px + env(safe-area-inset-top)) 20px 40px;overflow:auto}
-.panel h2{font-size:20px}
-.panel label,.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #dadce0}
+.panel h2{font-size:20px;font-weight:600}
+.panel label,.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .panel select{max-width:55%;font-size:16px}
-.panel input{width:26px;height:26px}
-.item .name{flex:1;text-align:left;background:none;color:#1a73e8;padding:8px 0}
-.panel .main{background:#1a73e8;color:#fff}
+.panel input{width:22px;height:22px;accent-color:var(--text)}
+.panel #s_key{width:55%;height:auto;padding:8px 10px;font-size:16px;border:1px solid var(--line);border-radius:6px}
+.item .name{flex:1;text-align:left;background:none;border:0;padding:8px 0}
+.panel .main{font-weight:600}
 .media{width:100%;max-height:60dvh;object-fit:contain;margin-top:14px}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
 .acts button{flex:1}
@@ -74,7 +80,7 @@ small{color:#5f6368}
 <body>
 <canvas id="cv"></canvas>
 <div id="top">
-  <button id="tabFind">検索</button><button id="tabCam">カメラ</button><span id="time"></span>
+  <button id="tabFind">検索</button><button id="tabCam">カメラ</button><span id="time"></span><button id="cut"></button>
 </div>
 <div id="stage">
   <div id="cam">
@@ -84,8 +90,8 @@ small{color:#5f6368}
     <button id="pv"></button>
   </div>
   <div id="find">
-    <h1>しらべる</h1>
-    <form id="form"><input id="q" type="search" enterkeyhint="search" placeholder="検索" autocomplete="off"><button>検索</button></form>
+    <h1>Seekam</h1>
+    <form id="form"><input id="q" type="search" enterkeyhint="search" placeholder="ウェブを検索" autocomplete="off"><button>検索</button></form>
     <div id="res"></div>
   </div>
 </div>
@@ -108,12 +114,15 @@ small{color:#5f6368}
   <h2>設定</h2>
   <label>起動時のモード<select id="s_mode"><option value="video">動画</option><option value="photo">写真</option></select></label>
   <label>起動時の倍率<select id="s_zoom"><option value="0.5">0.5倍</option><option value="1">1倍</option><option value="2">2倍</option></select></label>
-  <label>起動時の明るさ<select id="s_bright"><option value="0">標準（4K優先）</option><option value="0.25">少し明るめ（フルHD）</option><option value="0.5">明るめ（フルHD）</option></select></label>
+  <label>画質<select id="s_quality"><option value="4k">4K優先</option><option value="hd">フルHD（60fps向き）</option></select></label>
+  <label>起動時の明るさ<select id="s_bright"><option value="0">標準</option><option value="0.25">少し明るめ（フルHD）</option><option value="0.5">明るめ（フルHD）</option></select></label>
   <label>録画の上限<select id="s_limit"><option value="0">なし</option><option value="5">5分</option><option value="30">30分</option></select></label>
   <label>タイマー<select id="s_timer"><option value="0">なし</option><option value="3">3秒</option><option value="10">10秒</option></select></label>
   <label>開いたらすぐ録画<input type="checkbox" id="s_auto"></label>
   <label>音声も録音<input type="checkbox" id="s_audio"></label>
   <label>0.5倍で使うカメラ<select id="s_wide"></select></label>
+  <label>検索キー（任意）<input type="text" id="s_key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="空欄でOK"></label>
+  <small>TavilyかSerperのキーを入れられます。Serperのキーなら検索結果がGoogleになります。</small>
   <div class="acts"><button id="saveSet" class="main">保存して戻る</button></div>
 </div>
 <div id="lib" class="panel" hidden></div>
@@ -121,7 +130,7 @@ small{color:#5f6368}
 <script>
 const $ = id => document.getElementById(id);
 const KEY = 'mycam3', boot = Date.now();
-let cfg = {mode:'video', zoom:'1', bright:'0', limit:'0', timer:'0', auto:false, audio:true, wide:'', pin:''};
+let cfg = {mode:'video', zoom:'1', quality:'4k', bright:'0', limit:'0', timer:'0', auto:false, audio:true, wide:'', key:'', pin:''};
 let ui = {x:12, y:null, w:120, side:'', big:false, search:false};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
 try { Object.assign(ui, JSON.parse(localStorage.getItem('mycam_ui') || '{}')); } catch(e) {}
@@ -131,7 +140,7 @@ function saveCfg() {
 }
 function saveUi() { try { localStorage.setItem('mycam_ui', JSON.stringify(ui)); } catch(e) {} }
 let mode = cfg.mode, zoom = Number(cfg.zoom), bright = Number(cfg.bright), front = false;
-let stream, cams = [], usingWide = false, busy = false, info = '';
+let stream, cams = [], usingWide = false, busy = false, off = false, info = '';
 let rec, secs = 0, tick, raf, lock, counting = null, msgTimer;
 let unlocked = false, viewUrl, queue = Promise.resolve();
 
@@ -195,10 +204,12 @@ function draw() {
   const r = recording(), ph = mode === 'photo';
   $('v').className = front ? 'front' : '';
   $('v').style.filter = bright ? 'brightness(' + (1 + bright) + ')' : '';
-  $('shot').className = r ? 'rec' : ph ? 'photo' : '';
-  $('shot').textContent = r ? '停止' : ph ? '撮影' : '録画';
+  $('shot').textContent = r ? 'Stop' : counting ? 'Cancel' : '';
+  $('shot').setAttribute('aria-label', r ? '停止' : counting ? '取り消し' : ph ? '撮影' : '録画');
   $('mode').textContent = ph ? '動画' : '写真';
   $('tools').style.visibility = r ? 'hidden' : '';
+  $('cut').hidden = r;
+  $('cut').textContent = off ? 'カメラを入れる' : 'カメラを切る';
   $('time').className = r ? 'on' : '';
   $('time').textContent = r ? '録画中 ' + mmss(secs) : info;
   document.querySelectorAll('.zone').forEach(b => {
@@ -222,7 +233,7 @@ const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 let cur = {}, g, grip = false, vx = 0, last;
 function place(free) {
   const v = $('v'), W = innerWidth, H = innerHeight, s = $('stage').getBoundingClientRect();
-  const big = ui.big && !ui.search, ratio = v.videoWidth ? v.videoHeight / v.videoWidth : 4 / 3;
+  const big = ui.big && !ui.search && !off, ratio = v.videoWidth ? v.videoHeight / v.videoWidth : 4 / 3;
   const w = clamp(ui.w, 96, Math.min(W - 16, (H - s.top - 16) / ratio)), h = w * ratio;
   const x = free ? ui.x : clamp(ui.x, 8, W - w - 8);
   const y = clamp(ui.y === null ? s.bottom - h - 12 : ui.y, s.top + 4, H - h - 8);
@@ -293,11 +304,25 @@ if (window.ResizeObserver) new ResizeObserver(() => place()).observe($('stage'))
 
 /* ---------- 検索 ---------- */
 let searchNo = 0;
-async function wiki(p) {
-  const r = await fetch('https://ja.wikipedia.org/w/api.php?' + new URLSearchParams(
-    {action:'query', format:'json', formatversion:2, origin:'*', ...p}));
-  if (!r.ok) throw new Error('通信エラー ' + r.status);
-  return (await r.json()).query;
+async function api(url, head, body) {
+  let r;
+  try {
+    r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json', ...head}, body:JSON.stringify(body)});
+  } catch(e) { throw new Error('つながりません。通信状態か検索キーを確認してください'); }
+  if (r.status === 429) throw new Error('検索回数の上限です。少し待ってからお試しください');
+  if (r.status === 401 || r.status === 403) throw new Error('検索キーを確認してください');
+  if (!r.ok) throw new Error('検索サービスのエラー（' + r.status + '）');
+  return r.json();
+}
+const tavily = (path, body) => api('https://api.tavily.com/' + path,
+  cfg.key.startsWith('tvly-') ? {Authorization:'Bearer ' + cfg.key} : {'X-Tavily-Access-Mode':'keyless'}, body);
+async function webSearch(q) {
+  const hits = cfg.key && !cfg.key.startsWith('tvly-')
+    ? ((await api('https://google.serper.dev/search', {'X-API-KEY':cfg.key}, {q, gl:'jp', hl:'ja'})).organic || [])
+      .map(x => ({title:x.title, url:x.link, text:x.snippet}))
+    : ((await tavily('search', {query:q, max_results:10})).results || [])
+      .map(x => ({title:x.title, url:x.url, text:x.content}));
+  return hits.filter(h => /^https?:\/\//.test(h.url));
 }
 function outLink(text, url) {
   const a = el('a', text, () => !recording() || confirm('別タブへ移ると録画が止まります（そこまでは保存されます）。移動しますか？'));
@@ -307,28 +332,29 @@ function outLink(text, url) {
 function results(...kids) { $('res').replaceChildren(...kids); $('find').scrollTop = 0; }
 async function search(q) {
   const no = ++searchNo;
-  const google = group('hit', outLink('「' + q + '」をGoogleで検索（別タブ）', 'https://www.google.com/search?q=' + encodeURIComponent(q)));
+  const google = group('hit', outLink('Googleで開く（別タブ）', 'https://www.google.com/search?q=' + encodeURIComponent(q)));
   $('find').classList.add('done');
-  results(google, el('p', '検索中…'));
+  results(el('p', '検索中…'), google);
   try {
-    const hits = (await wiki({list:'search', srsearch:q, srlimit:20})).search;
+    const hits = await webSearch(q);
     if (no !== searchNo) return;
-    const list = () => results(google, ...(hits.length ? hits.map(h => group('hit',
-      el('button', h.title, () => article(h, list), 'link'),
-      el('small', new DOMParser().parseFromString(h.snippet, 'text/html').body.textContent + '…')))
-      : [el('p', 'Wikipediaには見つかりませんでした')]));
+    const list = () => results(...(hits.length ? hits.map(h => group('hit',
+      el('small', new URL(h.url).hostname),
+      el('button', h.title || h.url, () => article(h, list), 'link'),
+      el('small', (h.text || '').slice(0, 140)))) : [el('p', '見つかりませんでした')]), google);
     list();
-  } catch(e) { if (no === searchNo) results(google, el('p', '検索できませんでした。通信状態を確認してください')); }
+  } catch(e) { if (no === searchNo) results(el('p', e.message), google); }
 }
 async function article(h, back) {
-  const no = ++searchNo, bar = group('hit', el('button', '‹ 検索結果', () => { searchNo++; back(); }));
-  results(bar, el('p', '読み込み中…'));
+  const no = ++searchNo;
+  const bar = group('hit', el('button', '‹ 検索結果', () => { searchNo++; back(); }));
+  const src = outLink('元のページを開く（別タブ）', h.url);
+  const show = t => results(bar, el('h2', h.title), el('div', t, null, 'text'), src);
+  show('読み込み中…');
   try {
-    const p = (await wiki({prop:'extracts', explaintext:1, exsectionformat:'plain', pageids:h.pageid})).pages[0];
-    if (no !== searchNo) return;
-    results(bar, el('h2', p.title), el('div', p.extract || '本文を取得できませんでした', null, 'text'),
-      outLink('出典: Wikipedia（CC BY-SA）', 'https://ja.wikipedia.org/?curid=' + h.pageid));
-  } catch(e) { if (no === searchNo) results(bar, el('p', '記事を開けませんでした')); }
+    const p = ((await tavily('extract', {urls:[h.url], format:'text'})).results || [])[0];
+    if (no === searchNo) show(p && p.raw_content || 'このページの本文は取り出せませんでした');
+  } catch(e) { if (no === searchNo) show(e.message); }
 }
 $('form').onsubmit = e => {
   e.preventDefault();
@@ -345,8 +371,15 @@ function closeCam() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null;
 }
+async function power(on) {
+  off = !on;
+  if (off) { closeCam(); $('v').srcObject = null; info = ''; }
+  document.body.classList.toggle('off', off);
+  place(); draw();
+  if (on) await openCam();
+}
 async function getStream(video) {
-  const k4 = bright === 0;
+  const k4 = bright === 0 && cfg.quality === '4k';
   video = {...video, width:{ideal:k4 ? 3840 : 1920}, height:{ideal:k4 ? 2160 : 1080}, frameRate:{ideal:60}};
   try { return await navigator.mediaDevices.getUserMedia({video, audio:cfg.audio}); }
   catch(e) {
@@ -357,7 +390,7 @@ async function getStream(video) {
   }
 }
 async function openCam() {
-  if (busy) return;
+  if (busy || off) return;
   busy = true;
   try {
     if (!navigator.mediaDevices) throw new Error('HTTPSのURLで開いてください');
@@ -416,10 +449,12 @@ function paint(c, w, h) {
 }
 
 /* ---------- 撮影 ---------- */
-function shoot() {
+function stopCount() { clearInterval(counting); counting = null; $('count').textContent = ''; draw(); }
+async function shoot() {
   if (recording()) { rec.stop(); return; }
-  if (counting) { clearInterval(counting); counting = null; $('count').textContent = ''; return; }
+  if (counting) { stopCount(); return; }
   if (busy) return;
+  if (off) { await power(true); if (!stream) return; }
   if (!stream) { openCam(); return; }
   const go = () => mode === 'video' ? startRec() : photo();
   let n = Number(cfg.timer);
@@ -428,8 +463,9 @@ function shoot() {
   counting = setInterval(() => {
     n--;
     $('count').textContent = n || '';
-    if (!n) { clearInterval(counting); counting = null; if (stream) go(); }
+    if (!n) { stopCount(); if (stream) go(); }
   }, 1000);
+  draw();
 }
 function startRec() {
   const v = $('v');
@@ -550,7 +586,7 @@ async function showFolders() {
   const rows = [...new Set(items.map(i => i.folder))].sort().reverse().map(n => {
     const L = locks.has(n), count = items.filter(i => i.folder === n).length;
     return group('item',
-      el('button', (L ? '🔒 ' : '📁 ') + n + (L ? '' : '（' + count + '）'),
+      el('button', n + (L ? '（ロック中）' : '（' + count + '）'),
         async () => { if (!L || await checkPin()) showItems(n); }, 'name'),
       el('button', L ? '解除' : 'ロック', () => toggleLock(n, L)));
   });
@@ -559,14 +595,14 @@ async function showFolders() {
     const s = await navigator.storage.estimate();
     use = '使用中 約' + size(s.usage) + ' / 上限の目安 ' + size(s.quota);
   } catch(e) {}
-  page(el('button', '‹ カメラ', closeLib), el('h2', 'きおくフォルダ'),
+  page(el('button', '‹ 戻る', closeLib), el('h2', 'きおくフォルダ'),
     ...(rows.length ? rows : [el('p', 'まだ何もありません')]), el('small', use));
 }
 async function showItems(name) {
   const items = (await all('items')).filter(i => i.folder === name).sort((a, b) => b.id - a.id);
   if (!items.length) { showFolders(); return; }
   page(el('button', '‹ フォルダ', showFolders), el('h2', name), ...items.map(i => group('item',
-    el('button', (i.kind === 'video' ? '🎬 ' : '🖼 ') + new Date(i.id).toLocaleTimeString('ja-JP')
+    el('button', (i.kind === 'video' ? '動画　' : '写真　') + new Date(i.id).toLocaleTimeString('ja-JP')
       + (i.kind === 'video' ? '　' + mmss(i.secs) : '') + '　' + size(i.size), () => showItem(i), 'name'))));
 }
 async function showItem(i) {
@@ -606,18 +642,19 @@ function closeLib() { page(); $('lib').hidden = true; unlocked = false; openCam(
 /* ---------- ボタン ---------- */
 $('tabFind').onclick = () => { ui.search = true; showScreen(); };
 $('tabCam').onclick = () => { $('q').blur(); ui.search = false; showScreen(); };
+$('cut').onclick = () => { if (!busy && !counting && !recording()) power(off); };
 $('pv').onclick = () => { ui.big = !ui.big; ui.side = ''; showScreen(); };
 $('shot').onclick = shoot;
 document.querySelectorAll('.zone').forEach(b => b.onclick = () => setZoom(Number(b.dataset.z)));
 $('mode').onclick = () => { if (!counting) { mode = mode === 'video' ? 'photo' : 'video'; draw(); } };
-$('flip').onclick = () => { if (!busy && !counting) { front = !front; openCam(); } };
+$('flip').onclick = () => { if (!busy && !counting) { front = !front; draw(); openCam(); } };
 $('open').onclick = () => {
   if (busy || counting) return;
   closeCam();
   $('lib').hidden = false;
   showFolders().catch(() => { say('フォルダを開けません'); closeLib(); });
 };
-const SEL = ['mode', 'zoom', 'bright', 'limit', 'timer', 'wide'], CHK = ['auto', 'audio'];
+const SEL = ['mode', 'zoom', 'quality', 'bright', 'limit', 'timer', 'wide', 'key'], CHK = ['auto', 'audio'];
 $('gear').onclick = () => {
   if (busy || counting) return;
   $('s_wide').replaceChildren(new Option('自動', ''), ...cams.map(c => new Option(c.label, c.label)));
@@ -626,16 +663,16 @@ $('gear').onclick = () => {
   $('settings').hidden = false;
 };
 $('saveSet').onclick = () => {
-  SEL.forEach(k => cfg[k] = $('s_' + k).value);
+  SEL.forEach(k => cfg[k] = $('s_' + k).value.trim());
   CHK.forEach(k => cfg[k] = $('s_' + k).checked);
   saveCfg();
   mode = cfg.mode; zoom = Number(cfg.zoom); bright = Number(cfg.bright);
   $('settings').hidden = true;
-  openCam();
+  draw(); openCam();
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    if (counting) shoot();
+    if (counting) stopCount();
     if (recording()) rec.stop();
     closeCam();
     unlocked = false;
