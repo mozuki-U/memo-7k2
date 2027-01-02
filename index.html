@@ -3,11 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Seekam">
 <title>Seekam</title>
 <style>
-:root{--text:#1f2328;--sub:#59636e;--line:#d1d9e0;--soft:#f6f8fa}
+:root{--text:#1f2328;--sub:#59636e;--line:#d1d9e0;--soft:#f6f8fa;--pick:#e6eaef}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#fff;color:var(--text);font:14px/1.5 -apple-system,sans-serif;user-select:none;-webkit-user-select:none}
@@ -20,17 +19,16 @@ small{color:var(--sub)}
 #top button.on{color:var(--text);border-color:var(--text);font-weight:600}
 #top #cut{margin-left:8px;padding:4px 8px;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--text)}
 #time{margin-left:auto;font-size:12px;color:var(--sub)}
-#time.on{font-size:14px;font-weight:600;color:var(--text)}
+#time.on{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 #stage{position:relative;flex:1;min-height:0}
 #cam,#find{position:absolute;inset:0;z-index:1}
 #cam{display:flex;flex-direction:column;touch-action:manipulation}
-.zone{flex:1;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 16px;text-align:left;color:var(--sub)}
+.zone{flex:1;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0}
 .zone:nth-child(3){border-bottom:0}
-.zone.on{color:var(--text);font-weight:600}
+.zone.on{background:var(--pick)}
 #pv{position:absolute;top:10px;right:12px;background:#fff}
-.big .zone{color:#fff;border-color:#fff3}
-.big .zone span{background:#0008;border-radius:6px;padding:4px 8px}
-.big .zone.on span{background:#fff;color:var(--text)}
+.big .zone{border-color:#fff3}
+.big .zone.on{background:#e6eaef40}
 #count{position:fixed;inset:0;z-index:7;display:grid;place-items:center;font-size:110px;font-weight:600;pointer-events:none}
 #find{background:#fff;overflow:auto;padding:16px;user-select:text;-webkit-user-select:text}
 #find h1{margin:14vh 0 16px;text-align:center;font-size:28px;font-weight:600}
@@ -52,7 +50,7 @@ small{color:var(--sub)}
 .big #pip{z-index:0;border-radius:0;box-shadow:none;transition:none;pointer-events:none}
 .big #v{object-fit:contain}
 .big #stash,.big #grip,.off #pip,.off #peek,.off #pv{display:none}
-#peek{position:fixed;z-index:5;width:34px;height:60px;padding:0;background:#fff;box-shadow:0 1px 6px #0003;font-size:22px}
+#peek{position:fixed;z-index:5;width:40px;height:68px;padding:0;background:#fff;box-shadow:0 1px 6px #0003;font-size:22px;touch-action:none}
 #peek.l{left:0;border-left:0;border-radius:0 6px 6px 0}
 #peek.r{right:0;border-right:0;border-radius:6px 0 0 6px}
 #cv{position:fixed;width:1px;height:1px;opacity:.01;pointer-events:none}
@@ -62,7 +60,7 @@ small{color:var(--sub)}
 #tools button{flex:1;background:none;border:0;padding:14px 2px;white-space:nowrap}
 .search #tools{display:none}
 #shot{display:block;width:calc(100% - 32px);height:72px;margin:12px 16px;font-size:16px;font-weight:600}
-#shot:active{background:#e6eaef}
+#shot:active{background:var(--pick)}
 .search #shot{height:48px}
 .panel{position:fixed;inset:0;z-index:10;background:#fff;padding:calc(20px + env(safe-area-inset-top)) 20px 40px;overflow:auto}
 .panel h2{font-size:20px;font-weight:600}
@@ -80,13 +78,13 @@ small{color:var(--sub)}
 <body>
 <canvas id="cv"></canvas>
 <div id="top">
-  <button id="tabFind">検索</button><button id="tabCam">カメラ</button><span id="time"></span><button id="cut"></button>
+  <button id="tabFind">検索</button><button id="tabCam">設定</button><span id="time"></span><button id="cut"></button>
 </div>
 <div id="stage">
   <div id="cam">
-    <button class="zone" data-z="2"><span>2×</span></button>
-    <button class="zone" data-z="1"><span>1×</span></button>
-    <button class="zone" data-z="0.5"><span>0.5×</span></button>
+    <button class="zone" data-z="2" aria-label="2倍"></button>
+    <button class="zone" data-z="1" aria-label="1倍"></button>
+    <button class="zone" data-z="0.5" aria-label="0.5倍"></button>
     <button id="pv"></button>
   </div>
   <div id="find">
@@ -104,14 +102,14 @@ small{color:var(--sub)}
 <div id="count"></div>
 <div id="bottom">
   <div id="tools">
-    <button id="open">フォルダ</button><button id="mode"></button><button id="flip">前後切替</button><button id="gear">設定</button>
+    <button id="open">フォルダ</button><button id="mode"></button><button id="flip">前後切替</button><button id="gear">詳細設定</button>
   </div>
   <button id="shot"></button>
 </div>
 <div id="msg" hidden></div>
 
 <div id="settings" class="panel" hidden>
-  <h2>設定</h2>
+  <h2>詳細設定</h2>
   <label>起動時のモード<select id="s_mode"><option value="video">動画</option><option value="photo">写真</option></select></label>
   <label>起動時の倍率<select id="s_zoom"><option value="0.5">0.5倍</option><option value="1">1倍</option><option value="2">2倍</option></select></label>
   <label>画質<select id="s_quality"><option value="4k">4K優先</option><option value="hd">フルHD（60fps向き）</option></select></label>
@@ -141,7 +139,7 @@ function saveCfg() {
 function saveUi() { try { localStorage.setItem('mycam_ui', JSON.stringify(ui)); } catch(e) {} }
 let mode = cfg.mode, zoom = Number(cfg.zoom), bright = Number(cfg.bright), front = false;
 let stream, cams = [], usingWide = false, busy = false, off = false, info = '';
-let rec, secs = 0, tick, raf, lock, counting = null, msgTimer;
+let rec = null, secs = 0, tick, raf, lock, counting = null, msgTimer;
 let unlocked = false, viewUrl, queue = Promise.resolve();
 
 /* ---------- 保存 ---------- */
@@ -209,12 +207,15 @@ function draw() {
   $('mode').textContent = ph ? '動画' : '写真';
   $('tools').style.visibility = r ? 'hidden' : '';
   $('cut').hidden = r;
-  $('cut').textContent = off ? 'カメラを入れる' : 'カメラを切る';
+  $('cut').textContent = off ? 'CONN' : 'DISC';
+  $('cut').setAttribute('aria-label', off ? 'カメラを入れる' : 'カメラを切る');
   $('time').className = r ? 'on' : '';
-  $('time').textContent = r ? '録画中 ' + mmss(secs) : info;
+  $('time').textContent = r ? mmss(secs) : info;
   document.querySelectorAll('.zone').forEach(b => {
+    const on = Number(b.dataset.z) === zoom;
     b.hidden = front;
-    b.classList.toggle('on', Number(b.dataset.z) === zoom);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
   });
 }
 function showScreen() {
@@ -228,9 +229,9 @@ function showScreen() {
 }
 
 /* ---------- 動かせるプレビュー ---------- */
-const pip = $('pip'), pts = new Map();
+const pip = $('pip'), peek = $('peek'), pts = new Map();
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-let cur = {}, g, grip = false, vx = 0, last;
+let cur = {}, g, grip = false, vx = 0, last, pull = 0, pk = null;
 function place(free) {
   const v = $('v'), W = innerWidth, H = innerHeight, s = $('stage').getBoundingClientRect();
   const big = ui.big && !ui.search && !off, ratio = v.videoWidth ? v.videoHeight / v.videoWidth : 4 / 3;
@@ -239,15 +240,16 @@ function place(free) {
   const y = clamp(ui.y === null ? s.bottom - h - 12 : ui.y, s.top + 4, H - h - 8);
   cur = {x, y, w};
   // 完全に画面外へ出すと映像が止まる恐れがあるため、4pxだけ残す
-  const left = ui.side === 'l' ? 4 - w : ui.side === 'r' ? W - 4 : x;
+  const left = ui.side === 'l' ? 4 - w + pull : ui.side === 'r' ? W - 4 + pull : x;
   const box = big ? [s.left, s.top, s.width, s.height] : [left, y, w, h];
   ['left', 'top', 'width', 'height'].forEach((k, i) => pip.style[k] = box[i] + 'px');
   document.body.classList.toggle('big', big);
   $('stash').textContent = x + w / 2 < W / 2 ? '‹' : '›';
-  $('peek').hidden = big || !ui.side;
-  $('peek').className = ui.side;
-  $('peek').textContent = ui.side === 'l' ? '›' : '‹';
-  $('peek').style.top = y + h / 2 - 30 + 'px';
+  peek.hidden = big || !ui.side;
+  peek.className = ui.side;
+  peek.textContent = ui.side === 'l' ? '›' : '‹';
+  peek.style.top = y + h / 2 - 34 + 'px';
+  peek.style.transform = pull ? 'translateX(' + pull + 'px)' : '';
 }
 function center() {
   const p = [...pts.values()], n = p.length;
@@ -297,7 +299,39 @@ function endDrag(e) {
 pip.addEventListener('pointerup', endDrag);
 pip.addEventListener('pointercancel', endDrag);
 $('stash').onclick = () => { ui.side = cur.x + cur.w / 2 < innerWidth / 2 ? 'l' : 'r'; place(); saveUi(); };
-$('peek').onclick = () => { ui.side = ''; place(); saveUi(); };
+
+// 矢印：タップでも、画面の内側へスライドしても出せる
+peek.addEventListener('touchstart', e => e.preventDefault(), {passive:false});
+peek.addEventListener('pointerdown', e => {
+  if (pk) return;
+  pk = {id:e.pointerId, x:e.clientX, lx:e.clientX, t:e.timeStamp, v:0, moved:0};
+  peek.setPointerCapture(e.pointerId);
+  pip.classList.add('drag');
+});
+peek.addEventListener('pointermove', e => {
+  if (!pk || e.pointerId !== pk.id) return;
+  const d = e.clientX - pk.x, lim = innerWidth - 12, dt = e.timeStamp - pk.t;
+  pk.moved = Math.max(pk.moved, Math.abs(d));
+  if (dt > 0) { pk.v = (e.clientX - pk.lx) / dt; pk.lx = e.clientX; pk.t = e.timeStamp; }
+  pull = ui.side === 'l' ? clamp(d, 0, lim) : clamp(d, -lim, 0);
+  place();
+});
+function endPeek(e) {
+  if (!pk || e.pointerId !== pk.id) return;
+  const tap = pk.moved < 8, dir = ui.side === 'l' ? 1 : -1, dist = Math.abs(pull);
+  const v = e.timeStamp - pk.t < 80 ? pk.v : 0;
+  if (e.type === 'pointerup' && (tap || dist > 40 || (dist > 8 && v * dir > .3))) {
+    if (!tap) ui.x = (dir > 0 ? 4 - cur.w : innerWidth - 4) + pull + v * 150;
+    ui.side = '';
+  }
+  pk = null; pull = 0;
+  pip.classList.remove('drag');
+  place();
+  Object.assign(ui, cur); saveUi();
+}
+peek.addEventListener('pointerup', endPeek);
+peek.addEventListener('pointercancel', endPeek);
+peek.onclick = e => { if (e.detail === 0) { ui.side = ''; place(); saveUi(); } };
 $('v').addEventListener('resize', () => place());
 addEventListener('resize', () => place());
 if (window.ResizeObserver) new ResizeObserver(() => place()).observe($('stage'));
@@ -451,7 +485,8 @@ function paint(c, w, h) {
 /* ---------- 撮影 ---------- */
 function stopCount() { clearInterval(counting); counting = null; $('count').textContent = ''; draw(); }
 async function shoot() {
-  if (recording()) { rec.stop(); return; }
+  // 停止処理が終わるまで rec は残るので、その間の押下は無視する
+  if (rec) { if (recording()) rec.stop(); return; }
   if (counting) { stopCount(); return; }
   if (busy) return;
   if (off) { await power(true); if (!stream) return; }
@@ -469,6 +504,7 @@ async function shoot() {
 }
 function startRec() {
   const v = $('v');
+  if (rec) return;
   if (!window.MediaRecorder) { say('このブラウザは録画に対応していません'); return; }
   if (!v.videoWidth) { say('カメラの準備中です'); return; }
   try {
@@ -504,6 +540,7 @@ function startRec() {
       clearInterval(tick); cancelAnimationFrame(raf);
       if (lock) { lock.release().catch(() => {}); lock = null; }
       item.secs = secs;
+      rec = null;
       draw();
       queue = queue.then(async () => {
         if (!item.size) { await removeItem(item.id); say('録画を保存できませんでした'); return; }
@@ -522,7 +559,7 @@ function startRec() {
       if (recording()) lock = l; else l.release();
     }).catch(() => {});
     draw();
-  } catch(e) { cancelAnimationFrame(raf); say('録画を開始できません: ' + e.message); }
+  } catch(e) { rec = null; cancelAnimationFrame(raf); draw(); say('録画を開始できません: ' + e.message); }
 }
 function photo() {
   const v = $('v'), c = document.createElement('canvas');
@@ -657,13 +694,16 @@ $('open').onclick = () => {
 const SEL = ['mode', 'zoom', 'quality', 'bright', 'limit', 'timer', 'wide', 'key'], CHK = ['auto', 'audio'];
 $('gear').onclick = () => {
   if (busy || counting) return;
-  $('s_wide').replaceChildren(new Option('自動', ''), ...cams.map(c => new Option(c.label, c.label)));
+  const names = cams.map(c => c.label);
+  // カメラ一覧が取れていなくても、保存済みの選択を消さない
+  if (cfg.wide && !names.includes(cfg.wide)) names.push(cfg.wide);
+  $('s_wide').replaceChildren(new Option('自動', ''), ...names.map(n => new Option(n, n)));
   SEL.forEach(k => $('s_' + k).value = cfg[k]);
   CHK.forEach(k => $('s_' + k).checked = cfg[k]);
   $('settings').hidden = false;
 };
 $('saveSet').onclick = () => {
-  SEL.forEach(k => cfg[k] = $('s_' + k).value.trim());
+  SEL.forEach(k => cfg[k] = k === 'key' ? $('s_key').value.trim() : $('s_' + k).value);
   CHK.forEach(k => cfg[k] = $('s_' + k).checked);
   saveCfg();
   mode = cfg.mode; zoom = Number(cfg.zoom); bright = Number(cfg.bright);
