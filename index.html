@@ -17,7 +17,6 @@ small{color:var(--sub)}
 #top{display:flex;align-items:center;padding:env(safe-area-inset-top) 12px 0 8px;background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
 #top button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 10px;color:var(--sub)}
 #top button.on{color:var(--text);border-color:var(--text);font-weight:600}
-#top #cut{margin-left:8px;padding:4px 8px;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--text)}
 #time{margin-left:auto;font-size:12px;color:var(--sub)}
 #time.on{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 #stage{position:relative;flex:1;min-height:0}
@@ -45,11 +44,12 @@ small{color:var(--sub)}
 #pip.drag{transition:none}
 #v{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 #v.front{transform:scaleX(-1)}
+body:not(.live) #v{visibility:hidden}
 #stash{position:absolute;top:4px;right:4px;width:36px;height:36px;padding:0;border:0;background:#0008;color:#fff;font-size:20px}
 #grip{position:absolute;right:0;bottom:0;width:40px;height:40px;background:linear-gradient(135deg,transparent 65%,#fffc 65%)}
 .big #pip{z-index:0;border-radius:0;box-shadow:none;transition:none;pointer-events:none}
 .big #v{object-fit:contain}
-.big #stash,.big #grip,.off #pip,.off #peek,.off #pv{display:none}
+.big #stash,.big #grip{display:none}
 #peek{position:fixed;z-index:5;width:40px;height:68px;padding:0;background:#fff;box-shadow:0 1px 6px #0003;font-size:22px;touch-action:none}
 #peek.l{left:0;border-left:0;border-radius:0 6px 6px 0}
 #peek.r{right:0;border-right:0;border-radius:6px 0 0 6px}
@@ -78,7 +78,7 @@ small{color:var(--sub)}
 <body>
 <canvas id="cv"></canvas>
 <div id="top">
-  <button id="tabFind">検索</button><button id="tabCam">設定</button><span id="time"></span><button id="cut"></button>
+  <button id="tabFind">検索</button><button id="tabCam">設定</button><span id="time"></span>
 </div>
 <div id="stage">
   <div id="cam">
@@ -116,7 +116,6 @@ small{color:var(--sub)}
   <label>起動時の明るさ<select id="s_bright"><option value="0">標準</option><option value="0.25">少し明るめ（フルHD）</option><option value="0.5">明るめ（フルHD）</option></select></label>
   <label>録画の上限<select id="s_limit"><option value="0">なし</option><option value="5">5分</option><option value="30">30分</option></select></label>
   <label>タイマー<select id="s_timer"><option value="0">なし</option><option value="3">3秒</option><option value="10">10秒</option></select></label>
-  <label>開いたらすぐ録画<input type="checkbox" id="s_auto"></label>
   <label>音声も録音<input type="checkbox" id="s_audio"></label>
   <label>0.5倍で使うカメラ<select id="s_wide"></select></label>
   <label>検索キー（任意）<input type="text" id="s_key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="空欄でOK"></label>
@@ -128,8 +127,8 @@ small{color:var(--sub)}
 <script>
 const $ = id => document.getElementById(id);
 const KEY = 'mycam3', boot = Date.now();
-let cfg = {mode:'video', zoom:'1', quality:'4k', bright:'0', limit:'0', timer:'0', auto:false, audio:true, wide:'', key:'', pin:''};
-let ui = {x:12, y:null, w:120, side:'', big:false, search:false};
+let cfg = {mode:'video', zoom:'1', quality:'4k', bright:'0', limit:'0', timer:'0', audio:true, wide:'', key:'', pin:''};
+let ui = {x:12, y:null, w:120, side:'', big:false, search:false, ratio:4 / 3};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
 try { Object.assign(ui, JSON.parse(localStorage.getItem('mycam_ui') || '{}')); } catch(e) {}
 function saveCfg() {
@@ -138,7 +137,7 @@ function saveCfg() {
 }
 function saveUi() { try { localStorage.setItem('mycam_ui', JSON.stringify(ui)); } catch(e) {} }
 let mode = cfg.mode, zoom = Number(cfg.zoom), bright = Number(cfg.bright), front = false;
-let stream, cams = [], usingWide = false, busy = false, off = false, info = '';
+let stream, cams = [], usingWide = false, busy = false, info = '';
 let rec = null, secs = 0, tick, raf, lock, counting = null, msgTimer;
 let unlocked = false, viewUrl, queue = Promise.resolve();
 
@@ -202,15 +201,12 @@ function draw() {
   const r = recording(), ph = mode === 'photo';
   $('v').className = front ? 'front' : '';
   $('v').style.filter = bright ? 'brightness(' + (1 + bright) + ')' : '';
-  $('shot').textContent = r ? 'Stop' : counting ? 'Cancel' : '';
+  $('shot').textContent = r ? 'Stop' : counting ? 'Cancel' : stream && ph && !busy ? 'Shoot' : '';
   $('shot').setAttribute('aria-label', r ? '停止' : counting ? '取り消し' : ph ? '撮影' : '録画');
   $('mode').textContent = ph ? '動画' : '写真';
   $('tools').style.visibility = r ? 'hidden' : '';
-  $('cut').hidden = r;
-  $('cut').textContent = off ? 'CONN' : 'DISC';
-  $('cut').setAttribute('aria-label', off ? 'カメラを入れる' : 'カメラを切る');
   $('time').className = r ? 'on' : '';
-  $('time').textContent = r ? mmss(secs) : info;
+  $('time').textContent = r ? mmss(secs) : busy ? '準備中…' : info;
   document.querySelectorAll('.zone').forEach(b => {
     const on = Number(b.dataset.z) === zoom;
     b.hidden = front;
@@ -234,7 +230,9 @@ const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 let cur = {}, g, grip = false, vx = 0, last, pull = 0, pk = null;
 function place(free) {
   const v = $('v'), W = innerWidth, H = innerHeight, s = $('stage').getBoundingClientRect();
-  const big = ui.big && !ui.search && !off, ratio = v.videoWidth ? v.videoHeight / v.videoWidth : 4 / 3;
+  // カメラを止めている間も、前回の枠の形を保つ
+  if (v.videoWidth) ui.ratio = v.videoHeight / v.videoWidth;
+  const big = ui.big && !ui.search, ratio = ui.ratio;
   const w = clamp(ui.w, 96, Math.min(W - 16, (H - s.top - 16) / ratio)), h = w * ratio;
   const x = free ? ui.x : clamp(ui.x, 8, W - w - 8);
   const y = clamp(ui.y === null ? s.bottom - h - 12 : ui.y, s.top + 4, H - h - 8);
@@ -405,12 +403,12 @@ function closeCam() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null;
 }
-async function power(on) {
-  off = !on;
-  if (off) { closeCam(); $('v').srcObject = null; info = ''; }
-  document.body.classList.toggle('off', off);
-  place(); draw();
-  if (on) await openCam();
+// カメラを止めて、枠を真っ黒に戻す
+function shutCam() {
+  closeCam();
+  document.body.classList.remove('live');
+  $('v').srcObject = null;
+  draw();
 }
 async function getStream(video) {
   const k4 = bright === 0 && cfg.quality === '4k';
@@ -424,8 +422,8 @@ async function getStream(video) {
   }
 }
 async function openCam() {
-  if (busy || off) return;
-  busy = true;
+  if (busy) return;
+  busy = true; draw();
   try {
     if (!navigator.mediaDevices) throw new Error('HTTPSのURLで開いてください');
     closeCam();
@@ -437,17 +435,21 @@ async function openCam() {
       stream = await getStream({deviceId:{exact:wide.deviceId}});
     }
     usingWide = !!wide;
+    document.body.classList.add('live');
     $('v').srcObject = stream;
     await $('v').play().catch(() => {});
+    for (let i = 0; i < 30 && stream && !$('v').videoWidth; i++) await new Promise(r => setTimeout(r, 100));
+    if (!stream) return;
     if (!front && !usingWide) await applyZoom();
+    if (!stream) return;
     const s = stream.getVideoTracks()[0].getSettings();
     info = s.width + '×' + s.height + (s.frameRate ? ' ' + Math.round(s.frameRate) + 'fps' : '');
   } catch(e) {
-    closeCam();
+    shutCam();
     say('カメラを開けません: ' + (e.name === 'NotAllowedError' ? 'カメラの使用を許可してください' : e.message));
   } finally {
     busy = false;
-    if (document.hidden) closeCam();
+    if (document.hidden) shutCam();
     draw();
   }
 }
@@ -466,12 +468,13 @@ async function applyZoom() {
 }
 async function setZoom(n) {
   if (busy || counting || n === zoom) return;
+  if (!stream) { zoom = n; draw(); return; }
   if (usingWide || (n === 0.5 && wideCam())) {
     if (recording()) { say('録画中は0.5倍との切り替えができません'); return; }
     zoom = n; draw(); openCam(); return;
   }
   zoom = n; draw();
-  if (stream) { await applyZoom(); draw(); } else openCam();
+  await applyZoom(); draw();
 }
 function paint(c, w, h) {
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
@@ -487,12 +490,16 @@ function stopCount() { clearInterval(counting); counting = null; $('count').text
 async function shoot() {
   // 停止処理が終わるまで rec は残るので、その間の押下は無視する
   if (rec) { if (recording()) rec.stop(); return; }
-  if (counting) { stopCount(); return; }
+  if (counting) { stopCount(); shutCam(); return; }
   if (busy) return;
-  if (off) { await power(true); if (!stream) return; }
-  if (!stream) { openCam(); return; }
   const go = () => mode === 'video' ? startRec() : photo();
   let n = Number(cfg.timer);
+  if (!stream) {
+    await openCam();
+    if (!stream) return;
+    // 写真でタイマーなしなら、まず映すだけ。もう一度押すと撮る
+    if (mode === 'photo' && !n) return;
+  }
   if (!n) { go(); return; }
   $('count').textContent = n;
   counting = setInterval(() => {
@@ -505,8 +512,8 @@ async function shoot() {
 function startRec() {
   const v = $('v');
   if (rec) return;
-  if (!window.MediaRecorder) { say('このブラウザは録画に対応していません'); return; }
-  if (!v.videoWidth) { say('カメラの準備中です'); return; }
+  if (!window.MediaRecorder) { shutCam(); say('このブラウザは録画に対応していません'); return; }
+  if (!v.videoWidth) { shutCam(); say('カメラの映像を取得できませんでした'); return; }
   try {
     let src = stream, w = v.videoWidth, h = v.videoHeight;
     if (bright) {
@@ -541,7 +548,7 @@ function startRec() {
       if (lock) { lock.release().catch(() => {}); lock = null; }
       item.secs = secs;
       rec = null;
-      draw();
+      shutCam();
       queue = queue.then(async () => {
         if (!item.size) { await removeItem(item.id); say('録画を保存できませんでした'); return; }
         item.done = true;
@@ -559,13 +566,14 @@ function startRec() {
       if (recording()) lock = l; else l.release();
     }).catch(() => {});
     draw();
-  } catch(e) { rec = null; cancelAnimationFrame(raf); draw(); say('録画を開始できません: ' + e.message); }
+  } catch(e) { rec = null; cancelAnimationFrame(raf); shutCam(); say('録画を開始できません: ' + e.message); }
 }
 function photo() {
   const v = $('v'), c = document.createElement('canvas');
-  if (!v.videoWidth) { say('カメラの準備中です'); return; }
+  if (!v.videoWidth) { shutCam(); say('カメラの映像を取得できませんでした'); return; }
   c.width = v.videoWidth; c.height = v.videoHeight;
   paint(c.getContext('2d'), c.width, c.height);
+  shutCam();
   c.toBlob(async b => {
     try {
       const it = newItem('photo', 'image/jpeg');
@@ -674,26 +682,26 @@ async function showItem(i) {
     group('acts', el('button', 'フォルダ移動', move), el('button', '削除', del)));
   viewUrl = url;
 }
-function closeLib() { page(); $('lib').hidden = true; unlocked = false; openCam(); }
+function closeLib() { page(); $('lib').hidden = true; unlocked = false; }
 
 /* ---------- ボタン ---------- */
 $('tabFind').onclick = () => { ui.search = true; showScreen(); };
 $('tabCam').onclick = () => { $('q').blur(); ui.search = false; showScreen(); };
-$('cut').onclick = () => { if (!busy && !counting && !recording()) power(off); };
 $('pv').onclick = () => { ui.big = !ui.big; ui.side = ''; showScreen(); };
 $('shot').onclick = shoot;
 document.querySelectorAll('.zone').forEach(b => b.onclick = () => setZoom(Number(b.dataset.z)));
-$('mode').onclick = () => { if (!counting) { mode = mode === 'video' ? 'photo' : 'video'; draw(); } };
-$('flip').onclick = () => { if (!busy && !counting) { front = !front; draw(); openCam(); } };
+$('mode').onclick = () => { if (!busy && !counting) { mode = mode === 'video' ? 'photo' : 'video'; shutCam(); } };
+$('flip').onclick = () => { if (!busy && !counting) { front = !front; draw(); if (stream) openCam(); } };
 $('open').onclick = () => {
   if (busy || counting) return;
-  closeCam();
+  shutCam();
   $('lib').hidden = false;
   showFolders().catch(() => { say('フォルダを開けません'); closeLib(); });
 };
-const SEL = ['mode', 'zoom', 'quality', 'bright', 'limit', 'timer', 'wide', 'key'], CHK = ['auto', 'audio'];
+const SEL = ['mode', 'zoom', 'quality', 'bright', 'limit', 'timer', 'wide', 'key'], CHK = ['audio'];
 $('gear').onclick = () => {
   if (busy || counting) return;
+  shutCam();
   const names = cams.map(c => c.label);
   // カメラ一覧が取れていなくても、保存済みの選択を消さない
   if (cfg.wide && !names.includes(cfg.wide)) names.push(cfg.wide);
@@ -708,23 +716,22 @@ $('saveSet').onclick = () => {
   saveCfg();
   mode = cfg.mode; zoom = Number(cfg.zoom); bright = Number(cfg.bright);
   $('settings').hidden = true;
-  draw(); openCam();
+  draw();
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (counting) stopCount();
     if (recording()) rec.stop();
-    closeCam();
+    shutCam();
     unlocked = false;
     if (!$('lib').hidden) showFolders();
-  } else if ($('lib').hidden) openCam();
+  }
 });
 
 draw();
 showScreen();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 recover().catch(() => say('保存場所を開けません。プライベートブラウズを解除してください'));
-openCam().then(() => { if (cfg.auto && mode === 'video' && stream) startRec(); });
 </script>
 </body>
 </html>
